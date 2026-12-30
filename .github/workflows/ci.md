@@ -12,17 +12,16 @@ is the technical breakdown of the workflow itself.
 ```yaml
 on:
   push:
-    # branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 ```
 
-- Push to `main` — builds and signs on every merge, same trigger as the Jenkins CI.
-- Push of a `v*` git tag — for a deliberate, one-off signed build.
+- Push of a version tag such as `v3.1.0` — a release. The images are published as `3.1.0`.
+- Push of any other `v*` tag — a one-off signed build.
 - `workflow_dispatch` — manual run from the Actions tab, for testing without a real push.
 
-Regardless of which one fires, the pushed image is always tagged `signed-<short-sha>` (see the
-`build` job below) — the git tag is only what *triggers* the run, not the image tag it produces.
+A push to `main` does not start this pipeline. Only a full `vX.Y.Z` tag gives the image a version
+number; every other run tags it `signed-<short-sha>` (see the `build` job below).
 
 ## Permissions
 
@@ -46,16 +45,14 @@ repo's Security tab. No stored secrets or keys anywhere in this file.
    (`linux/amd64` + `linux/arm64`) build that `docker-bake.hcl` already declares.
 3. `docker/login-action@v4` — logs into `ghcr.io` using `github.actor` / `GITHUB_TOKEN` (the
    built-in token, not a personal access token).
-4. **Set image tag** — computes `signed-<short-sha>` (e.g. `signed-a3f9c2e`) from `GITHUB_SHA`.
-   This is a separate tag created specifically for this signing/SBOM/Kyverno demo — deliberately
-   outside the `1.0.0`/`2.0.0`/`3.0.0` versions already used across the rest of this repo's other
-   implementations (Kustomize overlays, Kargo promotion, and elsewhere). The short SHA suffix also
-   means every run leaves a distinct, traceable artifact instead of overwriting the same tag on
-   each push. The same signing/SBOM approach demoed here can later be pointed at those existing
-   tags too.
+4. **Set image tag** — for a `vX.Y.Z` git tag, the image tag is that version without the `v`.
+   Kargo only looks at version numbers, so this is what makes a release reach it. The step stops if
+   that version is already in GHCR, so a release never overwrites an older image such as the
+   unsigned `3.0.0`. Any other run gets `signed-<short-sha>` (e.g. `signed-a3f9c2e`), which Kargo
+   ignores: useful for trying the pipeline without starting a promotion.
 5. `docker/bake-action@v7` with `push: true` and a `set:` override — runs `docker-bake.hcl`'s
    `default` group (`frontend` + `backend`) unmodified, just overriding the `tags` field for both
-   targets at invocation time to the computed `signed-<sha>` tag. `docker-bake.hcl` itself is
+   targets at invocation time to the computed tag. `docker-bake.hcl` itself is
    never edited — `--set` is a normal buildx bake capability for exactly this.
 6. **Extract pushed image digests** — `docker/bake-action` returns a JSON metadata blob
    (`steps.bake.outputs.metadata`) with one entry per target, each containing
@@ -117,6 +114,5 @@ Per matrix entry, in order:
 - Everything after `build` addresses images strictly by digest (`$REF@$DIGEST`), never by tag —
   tags can move, digests can't.
 - `docker-bake.hcl` is untouched on disk; this workflow overrides the GHCR tag at invocation time
-  (`signed-<sha>`) — its own tag for this signing/SBOM/Kyverno demo, kept separate from the
-  `1.0.0`/`2.0.0`/`3.0.0` tags already used across the rest of this repo. Pointing the same
-  approach at those existing tags is a natural follow-on once this is proven out.
+  (a version for releases, `signed-<sha>` for everything else). The existing `1.0.0`/`2.0.0`/`3.0.0`
+  images were built before this pipeline and stay unsigned.
