@@ -41,8 +41,12 @@ kind create cluster --config kind-config.yaml
 ```bash
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm repo update
-helm install kyverno kyverno/kyverno -n kyverno --create-namespace
+helm install kyverno kyverno/kyverno -n kyverno --create-namespace --version 3.9.2
 ```
+
+> The version is pinned on purpose. Chart `3.9.2` installs Kyverno 1.19, the last release that runs
+> `ClusterPolicy`, the type every policy in this repo uses. Kyverno 1.20 rejects them until they are
+> [migrated to the new policy types](https://kyverno.io/docs/guides/migration-to-cel/).
 
 ### Verify Installation
 
