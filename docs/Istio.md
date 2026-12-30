@@ -19,7 +19,7 @@ kubectl create namespace istio-system
 
 ### **Step 2: Add Istio Helm Repository**
 ```bash
-helm repo add istio https://istio-release.storage.googleapis.com/charts
+helm repo add istio https://blob.istio.io/istio-release/charts
 helm repo update
 ```
 
