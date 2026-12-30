@@ -44,14 +44,14 @@ At deploy time, Kyverno's admission webhook intercepts the Pod creation request,
 
 - Pulls the attached signature + certificate from the registry (GHCR).
 - Verifies the certificate chains back to Sigstore's Fulcio root of trust, and that a matching entry exists in Rekor.
-- Checks the certificate's identity claims against an *expected* issuer and subject configured in the policy — e.g. issuer `https://token.actions.githubusercontent.com`, subject `https://github.com/atkaridarshan04/cloudnative-devops-blueprint/.github/workflows/ci.yml@refs/heads/main`. This is the detail that matters most: it's not "is this signed by *some* Sigstore identity," it's "is this signed by *this exact repo and workflow* " — anyone else's keyless signature fails the check.
+- Checks the certificate's identity claims against an *expected* issuer and subject configured in the policy — e.g. issuer `https://token.actions.githubusercontent.com`, subject `https://github.com/atkaridarshan04/cloudnative-devops-blueprint/.github/workflows/ci.yml@refs/heads/main` (or `@refs/tags/v*` for tagged builds). This is the detail that matters most: it's not "is this signed by *some* Sigstore identity," it's "is this signed by *this exact repo and workflow* " — anyone else's keyless signature fails the check.
 - Allows or denies the Pod based on that match, same enforcement path as the existing image-tag and label policies.
 
 ## Architecture
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/image-signing-dark.svg">
-  <img src="../assets/diagrams/image-signing-light.svg" alt="GitHub Actions builds the image, pushes it to GHCR, scans it, lists its packages and signs it. No signing key is stored: GitHub proves which workflow is running and Sigstore gives a certificate that lasts minutes. When a pod is created in the mern-devops namespace, Kyverno looks for a signature made by ci.yml on main. With it the pod starts. Without it the pod is rejected." width="100%">
+  <img src="../assets/diagrams/image-signing-light.svg" alt="GitHub Actions builds the image, pushes it to GHCR, scans it, lists its packages and signs it. No signing key is stored: GitHub proves which workflow is running and Sigstore gives a certificate that lasts minutes. When a pod is created in the mern-devops namespace, Kyverno looks for a signature made by ci.yml on main or a v* tag. With it the pod starts. Without it the pod is rejected." width="100%">
 </picture>
 
 ## Where this fits versus the rest of the stack

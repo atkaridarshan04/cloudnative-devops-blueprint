@@ -2,7 +2,6 @@ name: CI - Build, Sign, SBOM (GHCR)
 
 on:
   push:
-    # branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -32,7 +31,19 @@ jobs:
 
       - name: Set image tag
         id: vars
-        run: echo "tag=signed-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+        run: |
+          tag="signed-${GITHUB_SHA::7}"
+          # A release tag such as v3.1.0 becomes image version 3.1.0, which Kargo picks up
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            tag="${BASH_REMATCH[1]}"
+            for image in bookstore-frontend bookstore-backend; do
+              if docker buildx imagetools inspect "ghcr.io/atkaridarshan04/cloudnative-devops-blueprint/$image:$tag" > /dev/null 2>&1; then
+                echo "::error::$image:$tag already exists. Use a new version number."
+                exit 1
+              fi
+            done
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Build and push (bake)
         id: bake

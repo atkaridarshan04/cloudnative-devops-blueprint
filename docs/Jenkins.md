@@ -19,15 +19,16 @@ The Jenkins pipeline is divided into two major components:
    - Pushes the built Docker images to Docker Hub.
 
 2. **Continuous Deployment (CD) Pipeline**:
-   - Updates Kubernetes manifest files with the new Docker image tags.
-   - Commits and pushes those updated manifests back to GitHub — it does **not** touch the
+   - Writes the new Docker image tags into `helm-chart/values/values-dev.yaml`, the file ArgoCD
+     uses for the `dev` environment (Path A in [ArgoCD.md](./ArgoCD.md)).
+   - Commits and pushes that file back to GitHub — it does **not** touch the
      cluster directly; ArgoCD picks the change up from Git on its own (GitOps pull, not a push).
    - Notifies the team via email about the build and deployment status.
 
 ```mermaid
 flowchart LR
     Dev[Developer push] --> CI[CI: Jenkinsfile<br/>Trivy fs + SonarQube + Trivy image<br/>build & push image]
-    CI -->|triggers bookstore-cd,<br/>passes image tags| CD[CD: gitops/Jenkinsfile<br/>sed-updates kubernetes/*.yml]
+    CI -->|triggers bookstore-cd,<br/>passes image tags| CD[CD: gitops/Jenkinsfile<br/>updates values-dev.yaml]
     CD -->|git commit + push| Git[(GitHub: main)]
     Git -.->|watched by| Argo[ArgoCD<br/>pulls & syncs, on its own]
     CI -.->|email| Notify[Team notification]
@@ -279,11 +280,12 @@ flowchart LR
 ### 1. **Verify Docker Image Tags**
    - Confirms that the correct Docker image tags for the frontend and backend have been provided.
 
-### 2. **Update Kubernetes Manifests**
-   - Updates the Kubernetes YAML files with the new Docker image tags for both the backend and frontend services.
+### 2. **Update Helm Values**
+   - Sets the Docker Hub image and the new tag for the frontend and backend in `helm-chart/values/values-dev.yaml`, then checks that both really changed.
+   - Only `dev` is updated. To release the same version further, set the same `imageRepo` and `tag` in `values-staging.yaml` or `values-prod.yaml`.
 
 ### 3. **Git Push**
-   - Commits the updated Kubernetes manifest files to the GitHub repository.
+   - Commits the updated values file to the GitHub repository.
 
 ### 4. **Email Notification**
    - Sends a formatted email with the build and deployment status to the team, including links to the Jenkins build.
@@ -307,7 +309,7 @@ The pipeline requires the following parameters:
 
 1. **CI Pipeline**: Triggers automatically when code is pushed to the repository, running tests, security scans, building Docker images, and pushing them to Docker Hub.
    
-2. **CD Pipeline**: Triggers after successful CI execution. It updates the Kubernetes manifests with the new Docker image tags and pushes the changes to GitHub — from there, ArgoCD is what actually applies the new configuration to the cluster, by watching and syncing from Git on its own (see [ArgoCD.md](./ArgoCD.md)).
+2. **CD Pipeline**: Triggers after successful CI execution. It updates the Helm values for `dev` with the new Docker image tags and pushes the changes to GitHub — from there, ArgoCD is what actually applies the new configuration to the cluster, by watching and syncing from Git on its own (see [ArgoCD.md](./ArgoCD.md)).
 
 ---
 

@@ -155,6 +155,11 @@ registry where a newer version just showed up and the Warehouse detects it and p
 whichever version that happens to be. Pin the constraint to an exact version instead (e.g.
 `constraint: "2.0.0"`) if you ever want to force a specific one.
 
+To publish a new version, push a tag such as `v3.1.0`: [GitHub Actions](./GitHubActions.md) builds
+and signs the images as `3.1.0`, and the Warehouse finds them. Images tagged `signed-<short-sha>`
+are not version numbers, so Kargo ignores them. The images appear in GHCR before they are scanned and
+signed, so wait for the workflow to finish before you merge the first promotion PR.
+
 ```bash
 kubectl apply -f kargo/warehouse.yml
 kubectl get freight -n book-store -w

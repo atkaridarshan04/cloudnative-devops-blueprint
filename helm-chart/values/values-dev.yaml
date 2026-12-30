@@ -2,7 +2,12 @@ namespace: dev
 hostname: dev.local
 
 services:
+  frontend:
+    imageRepo: ghcr.io/atkaridarshan04/cloudnative-devops-blueprint/bookstore-frontend
+    tag: 3.0.0
   backend:
+    imageRepo: ghcr.io/atkaridarshan04/cloudnative-devops-blueprint/bookstore-backend
+    tag: 3.0.0
     env:
       LOG_LEVEL:
         value: debug

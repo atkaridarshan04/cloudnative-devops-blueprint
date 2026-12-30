@@ -32,36 +32,32 @@ pipeline {
                 echo "Frontend Docker Tag: ${params.FRONTEND_DOCKER_TAG}"
                 echo "Backend Docker Tag: ${params.BACKEND_DOCKER_TAG}"
                 
-                // Validate tags are not empty
+                // Only accept real Docker tags, because they are written into a file and used in shell commands
                 script {
-                    if (params.FRONTEND_DOCKER_TAG == '' || params.BACKEND_DOCKER_TAG == '') {
-                        error "Docker tags cannot be empty!"
+                    def dockerTag = /[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}/
+                    if (!(params.FRONTEND_DOCKER_TAG ==~ dockerTag) || !(params.BACKEND_DOCKER_TAG ==~ dockerTag)) {
+                        error "Docker tags are empty or not valid!"
                     }
                 }
             }
         }
         
-        stage('Update Kubernetes Manifests') {
+        stage('Update Helm Values') {
+            environment {
+                // Argo CD deploys helm-chart/ to the dev namespace with this file
+                VALUES_FILE = "helm-chart/values/values-dev.yaml"
+            }
             steps {
-                script {
-                    // Update backend manifest
-                    dir('kubernetes') {
-                        sh """
-                            echo "Updating backend image tag..."
-                            sed -i 's|image: ${DOCKER_USERNAME}/bookstore-backend:.*|image: ${DOCKER_USERNAME}/bookstore-backend:${params.BACKEND_DOCKER_TAG}|g' backend.yml
-                        """
-                    }
-                    
-                    // Update frontend manifest
-                    dir('kubernetes') {
-                        sh """
-                            echo "Updating frontend image tag..."
-                            sed -i 's|image: ${DOCKER_USERNAME}/bookstore-frontend:.*|image: ${DOCKER_USERNAME}/bookstore-frontend:${params.FRONTEND_DOCKER_TAG}|g' frontend.yml
-                        """
-                    }
-                    
-                    echo "Kubernetes manifests updated successfully"
-                }
+                sh '''
+                    set -e
+                    sed -i '/imageRepo: .*bookstore-frontend/{s|imageRepo: .*|imageRepo: '"$DOCKER_USERNAME"'/bookstore-frontend|;n;s|tag: .*|tag: "'"$FRONTEND_DOCKER_TAG"'"|}' "$VALUES_FILE"
+                    sed -i '/imageRepo: .*bookstore-backend/{s|imageRepo: .*|imageRepo: '"$DOCKER_USERNAME"'/bookstore-backend|;n;s|tag: .*|tag: "'"$BACKEND_DOCKER_TAG"'"|}' "$VALUES_FILE"
+
+                    # sed succeeds even when it matches nothing, so check that both images really changed
+                    grep -A1 "imageRepo: $DOCKER_USERNAME/bookstore-frontend" "$VALUES_FILE" | grep -qF 'tag: "'"$FRONTEND_DOCKER_TAG"'"'
+                    grep -A1 "imageRepo: $DOCKER_USERNAME/bookstore-backend" "$VALUES_FILE" | grep -qF 'tag: "'"$BACKEND_DOCKER_TAG"'"'
+                '''
+                echo "Helm values updated successfully"
             }
         }
         
@@ -76,7 +72,7 @@ pipeline {
                         git status
 
                         echo "Adding changes..."
-                        git add kubernetes/*.yml
+                        git add helm-chart/values/values-dev.yaml
                         
                         echo "Committing changes..."
                         git commit -m "GitOps: Update image tags to frontend:${params.FRONTEND_DOCKER_TAG}, backend:${params.BACKEND_DOCKER_TAG}" || echo "No changes to commit"

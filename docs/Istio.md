@@ -19,7 +19,7 @@ kubectl create namespace istio-system
 
 ### **Step 2: Add Istio Helm Repository**
 ```bash
-helm repo add istio https://istio-release.storage.googleapis.com/charts
+helm repo add istio https://blob.istio.io/istio-release/charts
 helm repo update
 ```
 
@@ -198,11 +198,19 @@ kubectl get destinationrule -n mern-devops
 
 ### **AuthorizationPolicy (Zero-Trust)**
 The `deny-all` policy blocks all traffic by default. Explicit allow rules then permit only:
-- Istio ingress gateway → frontend & backend
-- frontend SA → backend (on `/books*`)
+- Istio ingress gateway → frontend
+- Istio ingress gateway → backend (only on `/books*`)
 - backend SA → mongodb
 
-This requires the `frontend` and `backend` ServiceAccounts to be created and referenced in the respective Deployments.
+The frontend has no rule to call the backend: it only serves static files, and the browser calls `/books` through the gateway.
+
+The rules recognise callers by ServiceAccount, so the `backend` ServiceAccount must be referenced in its Deployment, and the gateway must be installed with the release name `istio-ingress` as in section 1. With another name, update the `principals` in `authorizationPolicy.yml`.
+
+If you applied an older version of this file, remove its two replaced policies, because `kubectl apply` leaves them in place:
+
+```bash
+kubectl delete authorizationpolicy allow-frontend-to-backend allow-ingress-to-app -n mern-devops --ignore-not-found
+```
 
 
 ## **Key Benefits**

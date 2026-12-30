@@ -18,7 +18,7 @@ stronger trust model:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/image-signing-dark.svg">
-  <img src="./assets/diagrams/image-signing-light.svg" alt="GitHub Actions builds the image, pushes it to GHCR, scans it, lists its packages and signs it. No signing key is stored: GitHub proves which workflow is running and Sigstore gives a certificate that lasts minutes. When a pod is created in the mern-devops namespace, Kyverno looks for a signature made by ci.yml on main. With it the pod starts. Without it the pod is rejected." width="100%">
+  <img src="./assets/diagrams/image-signing-light.svg" alt="GitHub Actions builds the image, pushes it to GHCR, scans it, lists its packages and signs it. No signing key is stored: GitHub proves which workflow is running and Sigstore gives a certificate that lasts minutes. When a pod is created in the mern-devops namespace, Kyverno looks for a signature made by ci.yml on main or a v* tag. With it the pod starts. Without it the pod is rejected." width="100%">
 </picture>
 
 > 📘 This doc is purely the setup/run/verify guide. For a full breakdown of what each step in the
@@ -50,14 +50,15 @@ cluster with Kyverno installed (see [Kyverno.md](./Kyverno.md) if that's not set
 
 ## When this runs
 
-- **Push to `main`** — same trigger as the Jenkins CI; builds and signs on every merge.
-- **Push of a `v*` git tag** — for a deliberate, one-off signed build (e.g. tagging `v1` on a
-  commit you want to demo).
+- **Push of a version tag such as `v3.1.0`** — a release. The images are published as `3.1.0`, and
+  [Kargo](./Kargo.md) picks that version up.
+- **Push of any other `v*` tag** — a one-off signed build (e.g. tagging `v1` on a commit you want to
+  demo).
 - **Manual `workflow_dispatch`** — from the Actions tab, useful for testing this pipeline without a
   real push.
 
-Regardless of trigger, the pushed image is always tagged `signed-<short-sha>` — see
-[Running the pipeline](#1-running-the-pipeline) below.
+A push to `main` does not start it. Every run except a release tags its images
+`signed-<short-sha>` — see [Running the pipeline](#1-running-the-pipeline) below.
 
 ![ghcr-image-push-frontend](./assets/supply-chain-signing/ghcr-image-push-frontend.png)
 
@@ -65,20 +66,24 @@ Same for the backend image.
 
 ## Note
 
-Every run pushes under its own `signed-<short-sha>` tag (e.g.
-`signed-a3f9c2e`) — a separate tag created specifically for this signing/SBOM/Kyverno demo, kept outside the `1.0.0`/`2.0.0`/`3.0.0` versions already used across this repo's other implementations so this pipeline never touches or reuses those images. The same signing + SBOM + verification approach demoed here can
-be pointed at those existing tags too.
+The `1.0.0`/`2.0.0`/`3.0.0` images were built before this pipeline, so they are not signed. A release
+never overwrites them: the run stops if its version is already in GHCR. Start with `v3.1.0` or higher.
 
 ## 1. Running the pipeline
 
-Trigger it manually from the **Actions** tab (`workflow_dispatch`), or by pushing a `v*` tag.
+Trigger it manually from the **Actions** tab (`workflow_dispatch`), or by pushing a `v*` tag. For a release that Kargo picks up:
+
+```bash
+git tag v3.1.0
+git push origin v3.1.0
+```
 
 ![workflow-run-overview](./assets/supply-chain-signing/workflow-run-overview.png)
 
 Find the digest it actually pushed either way:
 
 ```bash
-# per image, resolves the manifest digest for a given tag — copy the tag from the Actions run logs
+# per image, resolves the manifest digest for a given tag — copy the tag from the Actions run logs (for a release it is the version, e.g. 3.1.0)
 docker buildx imagetools inspect ghcr.io/atkaridarshan04/cloudnative-devops-blueprint/bookstore-frontend:signed-<sha>
 docker buildx imagetools inspect ghcr.io/atkaridarshan04/cloudnative-devops-blueprint/bookstore-backend:signed-<sha>
 ```
@@ -116,7 +121,8 @@ cosign verify \
 
 > **`--certificate-identity`'s trailing `@refs/heads/<branch>` must match whichever branch
 > actually triggered the run that produced this digest.** The cert Sigstore issues encodes the
-> real ref the workflow ran on — use `@refs/heads/main` once this pipeline is running from `main`.
+> real ref the workflow ran on — `@refs/heads/main` for a manual run on `main`, or the tag for a
+> tagged build, e.g. `@refs/tags/v3.1.0`.
 > The screenshot below was captured while this was still being tested on the
 > `supply-chain-signing` branch, so it uses `@refs/heads/supply-chain-signing` instead — same
 > command, just matching whatever branch the run actually happened on at the time.
@@ -142,13 +148,13 @@ That last `jq` just proves the attestation is a real SBOM by counting the packag
 
 ## 4. Apply the Kyverno policy and test signed vs. unsigned
 
-> Same branch caveat as above: `kyverno/policies/verify-ghcr-image-signatures.yaml` hardcodes
-> `subject: .../ci.yml@refs/heads/main`. A genuinely signed image built from a feature branch will
+> Same branch caveat as above: `kyverno/policies/verify-ghcr-image-signatures.yaml` only accepts
+> `ci.yml` run on `main` or on a `v*` tag. A genuinely signed image built from a feature branch will
 > **also** get rejected by Kyverno, for the same reason `cosign verify` did above — wrong branch
 > in the subject, not a broken signature. While this was being tested on the
-> `supply-chain-signing` branch, that line was temporarily pointed at
+> `supply-chain-signing` branch, the subject was temporarily pointed at
 > `@refs/heads/supply-chain-signing` to verify the positive/negative cases end-to-end (see the
-> screenshots below); it's back to `@refs/heads/main` now, matching the file as committed. If you
+> screenshots below); it's back to the refs above now, matching the file as committed. If you
 > ever test again from a different branch before merging, repeat that same temporary swap and
 > revert it afterward.
 
@@ -157,10 +163,16 @@ That last `jq` just proves the attestation is a real SBOM by counting the packag
         - imageReferences:
             - "ghcr.io/atkaridarshan04/cloudnative-devops-blueprint/*"
           attestors:
-            - entries:
+            - count: 1 # one match is enough; without this, both would have to match
+              entries:
                 - keyless:
                     issuer: "https://token.actions.githubusercontent.com"
                     subject: "https://github.com/atkaridarshan04/cloudnative-devops-blueprint/.github/workflows/ci.yml@refs/heads/main"
+                    rekor:
+                      url: https://rekor.sigstore.dev
+                - keyless:
+                    issuer: "https://token.actions.githubusercontent.com"
+                    subject: "https://github.com/atkaridarshan04/cloudnative-devops-blueprint/.github/workflows/ci.yml@refs/tags/v*"
                     rekor:
                       url: https://rekor.sigstore.dev
 ```

@@ -9,8 +9,8 @@ metadata:
     policies.kyverno.io/minversion: 1.6.0
     policies.kyverno.io/description: >-
       Requires images from ghcr.io/atkaridarshan04/cloudnative-devops-blueprint to carry a valid
-      keyless Sigstore signature from the ci.yml GitHub Actions workflow before admission into
-      the mern-devops namespace.
+      keyless Sigstore signature from the ci.yml GitHub Actions workflow, run on main or on a v*
+      tag, before admission into the mern-devops namespace.
 spec:
   validationFailureAction: Enforce
   background: false
@@ -27,9 +27,15 @@ spec:
         - imageReferences:
             - "ghcr.io/atkaridarshan04/cloudnative-devops-blueprint/*"
           attestors:
-            - entries:
+            - count: 1 # one match is enough; without this, both would have to match
+              entries:
                 - keyless:
                     issuer: "https://token.actions.githubusercontent.com"
                     subject: "https://github.com/atkaridarshan04/cloudnative-devops-blueprint/.github/workflows/ci.yml@refs/heads/main"
+                    rekor:
+                      url: https://rekor.sigstore.dev
+                - keyless:
+                    issuer: "https://token.actions.githubusercontent.com"
+                    subject: "https://github.com/atkaridarshan04/cloudnative-devops-blueprint/.github/workflows/ci.yml@refs/tags/v*"
                     rekor:
                       url: https://rekor.sigstore.dev

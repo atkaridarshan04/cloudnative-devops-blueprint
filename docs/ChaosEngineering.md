@@ -55,12 +55,14 @@ kubectl apply --server-side --force-conflicts -n argo-rollouts \
 ```
 
 ### Step 4: Load generators
-One fortio pod outside the mesh that hits the ingress gateway (experiments 1–3, 5, 6) and one inside the mesh that calls the backend Service directly (experiment 4). Scale the backend to 3 replicas so there is something to fail over to:
+One fortio pod outside the mesh that hits the ingress gateway (experiments 1–3, 5, 6) and one inside the mesh that calls the backend Service directly (experiment 4). The Istio rules only let the gateway reach the backend, so [`loadgen-access.yml`](../chaos-engineering/loadgen-access.yml) gives the second pod its own read-only access. Scale the backend to 3 replicas so there is something to fail over to:
 
 ```bash
 kubectl create namespace chaos-load
 kubectl -n chaos-load run fortio --image=fortio/fortio --restart=Never -- server
-kubectl -n mern-devops run loadgen --image=fortio/fortio --restart=Never -- server
+kubectl apply -f chaos-engineering/loadgen-access.yml
+kubectl -n mern-devops run loadgen --image=fortio/fortio --restart=Never \
+  --overrides='{"spec":{"serviceAccountName":"loadgen"}}' -- server
 kubectl -n mern-devops scale deploy/backend-deployment --replicas=3
 ```
 
@@ -239,6 +241,7 @@ kubectl delete -f kubernetes/hpa.yml --ignore-not-found
 kubectl -n mern-devops scale deploy/backend-deployment --replicas=1
 kubectl delete namespace chaos-load
 kubectl -n mern-devops delete pod loadgen
+kubectl delete -f chaos-engineering/loadgen-access.yml
 helm uninstall chaos-mesh -n chaos-mesh
 ```
 

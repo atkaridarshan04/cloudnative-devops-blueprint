@@ -1,5 +1,5 @@
 # This file enforces zero-trust communication in the namespace.
-# By default, all traffic is denied, and only specific service-to-service communication is explicitly allowed (frontend → backend → mongodb, and ingress access).
+# By default, all traffic is denied, and only specific service-to-service communication is explicitly allowed (ingress gateway → frontend and backend, backend → mongodb).
 
 
 ---
@@ -12,11 +12,30 @@ metadata:
 spec: {}  # Empty spec = deny all
 
 ---
-# Allow frontend → backend
+# Allow ingress gateway → frontend
+# The gateway's identity comes from its Helm release name, istio-ingress (see docs/Istio.md)
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
 metadata:
-  name: allow-frontend-to-backend
+  name: allow-ingress-to-frontend
+  namespace: mern-devops
+spec:
+  selector:
+    matchLabels:
+      app: frontend
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/istio-system/sa/istio-ingress"]
+
+---
+# Allow ingress gateway → backend, only for the books API
+# The frontend is static files: the browser calls /books through the gateway, so the frontend pod needs no access
+# "from" and "to" stay in one rule: as two list items they would be alternatives, and either one alone would let a request in
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-ingress-to-backend
   namespace: mern-devops
 spec:
   selector:
@@ -25,8 +44,8 @@ spec:
   rules:
   - from:
     - source:
-        principals: ["cluster.local/ns/mern-devops/sa/frontend"]
-  - to:
+        principals: ["cluster.local/ns/istio-system/sa/istio-ingress"]
+    to:
     - operation:
         methods: ["GET", "POST", "PUT", "DELETE"]
         paths: ["/books*"]
@@ -46,16 +65,3 @@ spec:
   - from:
     - source:
         principals: ["cluster.local/ns/mern-devops/sa/backend"]
-
----
-# Allow ingress gateway → frontend and backend
-apiVersion: security.istio.io/v1beta1
-kind: AuthorizationPolicy
-metadata:
-  name: allow-ingress-to-app
-  namespace: mern-devops
-spec:
-  rules:
-  - from:
-    - source:
-        namespaces: ["istio-system"]   # # Allow traffic coming from Istio ingress gateway
