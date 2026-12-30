@@ -22,18 +22,7 @@ The payoff: rotate a credential in Vault, and it propagates into the cluster on 
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Vault[(HashiCorp Vault<br/>source of truth)] -->|SecretStore| ESO[External Secrets<br/>Operator]
-    ESO -.->|polls on refresh interval| Vault
-    ESO -->|writes / updates| Secret[Kubernetes Secret]
-    Secret -->|env var or mounted file| Pod[Application Pod]
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-
-    class Vault store
-    class ESO controller
-    class Secret,Pod workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/secrets-flow-dark.svg">
+  <img src="../assets/diagrams/secrets-flow-light.svg" alt="Git holds an ExternalSecret that only says where the password is. The External Secrets Operator reads it, asks Vault for the password every hour, and writes a normal Kubernetes Secret. The mongodb pod reads that Secret when it starts." width="100%">
+</picture>

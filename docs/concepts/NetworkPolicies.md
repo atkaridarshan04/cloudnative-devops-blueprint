@@ -14,17 +14,10 @@ Same posture as [PodSecurityHardening.md](./PodSecurityHardening.md), one layer 
 
 `frontend` is a static SPA (nginx, no server-side proxy) — the browser calls the API directly via a baked-in `VITE_API_BACKEND_URL`, so frontend and backend never talk to each other over the pod network at all. Both are reached independently from outside the cluster through the same gateway.
 
-```mermaid
-flowchart TD
-    Browser[Browser] -->|"/ :80"| GW[Envoy Gateway proxy<br/>ns: envoy-gateway-system]
-    Browser -->|"/books :80"| GW
-    GW -->|":80"| FE[frontend pods]
-    GW -->|":8000"| BE[backend pods]
-    BE -->|":27017"| DB[mongodb pod]
-
-    classDef safe fill:#2da44e,color:#fff,stroke:#2da44e
-    class FE,BE,DB safe
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/network-rules-dark.svg">
+  <img src="../assets/diagrams/network-rules-light.svg" alt="In the mern-devops namespace all traffic is blocked first. Then four paths are allowed: the gateway to the frontend on port 80, the gateway to the backend on port 8000, the backend to mongodb on port 27017, and every pod to DNS on port 53. The frontend cannot reach the backend or mongodb. The browser calls the backend through the gateway." width="100%">
+</picture>
 
 Rules that fall out of this:
 
@@ -189,4 +182,3 @@ Both should hang and time out (not get an immediate "connection refused" — Cal
 ## Why frontend gets no egress rule at all
 
 It's tempting to assume a 3-tier app needs a frontend → backend rule. It doesn't here — checked against the actual source (`VITE_API_BACKEND_URL` in `.env.docker`, baked into the JS bundle at build time): the browser calls both `/` and `/books` on the gateway directly, so the frontend pod itself never opens a connection to backend. Adding that rule anyway would be a rule for traffic that never happens.
-

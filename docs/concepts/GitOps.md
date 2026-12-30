@@ -37,26 +37,7 @@ This is also why GitOps composes naturally with [progressive delivery](./Progres
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph "Push (traditional CD)"
-        CI[CI pipeline<br/>holds cluster credentials] -->|kubectl apply / helm upgrade| K1[Kubernetes]
-    end
-
-    subgraph "Pull (GitOps)"
-        Git[(Git repo<br/>desired state)] -.->|watched by| Argo[ArgoCD<br/>in-cluster controller]
-        Argo -->|reconciles| K2[Kubernetes]
-        K2 -.->|drift detected| Argo
-        Argo -->|self-heal + prune| K2
-    end
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-    classDef external fill:#8b949e,color:#000,stroke:#8b949e,stroke-dasharray: 3 3
-
-    class CI external
-    class Git store
-    class Argo controller
-    class K1,K2 workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/gitops-push-pull-dark.svg">
+  <img src="../assets/diagrams/gitops-push-pull-light.svg" alt="With push, the CI pipeline outside the cluster holds the keys and applies changes. If someone changes the cluster by hand, nobody notices. With pull, Argo CD runs inside the cluster, reads Git and applies it. If someone changes the cluster by hand, Argo CD puts it back." width="100%">
+</picture>

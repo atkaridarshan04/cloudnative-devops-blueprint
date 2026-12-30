@@ -16,34 +16,10 @@ stronger trust model:
 | Provenance | none — any image can carry the tag | cosign keyless signature (Sigstore/Fulcio/Rekor) |
 | Cluster admission | tag/label policies only | + Kyverno `verifyImages`, signature required |
 
-```mermaid
-flowchart TD
-    Dev[Developer push / tag] --> CI[.github/workflows/ci.yml]
-    CI --> Bake[docker buildx bake<br/>frontend + backend, multi-arch]
-    Bake --> Trivy[Trivy image scan]
-    Trivy --> SARIF[Upload SARIF to<br/>Security tab]
-    Bake --> Push[Push digests to GHCR]
-    Push --> Syft[Syft: generate SBOM per image]
-    Push --> Sign[cosign sign --yes<br/>keyless via GH OIDC]
-    Syft --> Attest[cosign attest --yes<br/>SBOM predicate]
-    Sign --> Registry[(GHCR: signed images)]
-    Attest --> Registry
-
-    Registry --> Deploy[kubectl apply in mern-devops]
-    Deploy --> Kyverno[Kyverno verifyImages]
-    Kyverno -->|no valid signature| Deny[Admission denied]
-    Kyverno -->|signed by this workflow| Etcd[(Pod admitted)]
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef external fill:#8b949e,color:#000,stroke:#8b949e,stroke-dasharray: 3 3
-    classDef alert fill:#cf222e,color:#fff,stroke:#cf222e
-
-    class Dev,Deploy external
-    class CI,Bake,Trivy,SARIF,Syft,Sign,Attest,Kyverno controller
-    class Registry,Etcd store
-    class Deny alert
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/image-signing-dark.svg">
+  <img src="./assets/diagrams/image-signing-light.svg" alt="GitHub Actions builds the image, pushes it to GHCR, scans it, lists its packages and signs it. No signing key is stored: GitHub proves which workflow is running and Sigstore gives a certificate that lasts minutes. When a pod is created in the mern-devops namespace, Kyverno looks for a signature made by ci.yml on main. With it the pod starts. Without it the pod is rejected." width="100%">
+</picture>
 
 > 📘 This doc is purely the setup/run/verify guide. For a full breakdown of what each step in the
 > workflow file does, see [`.github/workflows/ci.md`](../.github/workflows/ci.md). The Kyverno
