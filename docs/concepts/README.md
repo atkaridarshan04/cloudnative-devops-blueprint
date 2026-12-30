@@ -9,6 +9,7 @@ This folder is the **why** layer. Each note explains the underlying model or com
 | [GitOps.md](./GitOps.md) | Push vs pull deployment, reconciliation, drift | [ArgoCD.md](../ArgoCD.md) |
 | [ServiceMesh.md](./ServiceMesh.md) | Sidecar pattern, mTLS, zero-trust, traffic control | [Istio.md](../Istio.md) |
 | [ProgressiveDelivery.md](./ProgressiveDelivery.md) | Canary vs blue-green, automated analysis | [ArgoRollouts.md](../ArgoRollouts.md) |
+| [Kargo.md](./Kargo.md) | Warehouse, Freight, Stage, and how a version is promoted | [Kargo.md](../Kargo.md) |
 | [PolicyAsCode.md](./PolicyAsCode.md) | Admission control, validate/mutate/generate | [Kyverno.md](../Kyverno.md) |
 | [SecretsManagement.md](./SecretsManagement.md) | Why not native Secrets, Vault + ESO sync model | [ExternalSecrets.md](../ExternalSecrets.md) |
 | [HelmVsKustomize.md](./HelmVsKustomize.md) | Templating+packaging vs template-free overlays | [Helm.md](../Helm.md), [Kustomize.md](../Kustomize.md) |
