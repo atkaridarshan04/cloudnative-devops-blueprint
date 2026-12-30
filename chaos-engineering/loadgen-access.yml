@@ -1,0 +1,26 @@
+# The Istio rules only let the ingress gateway call the backend, so the in-mesh load generator (experiment 4) needs its own identity and its own read-only rule.
+# Delete this file's resources after the experiment.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loadgen
+  namespace: mern-devops
+
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-loadgen-to-backend
+  namespace: mern-devops
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/mern-devops/sa/loadgen"]
+    to:
+    - operation:
+        methods: ["GET"]
+        paths: ["/books*"]
