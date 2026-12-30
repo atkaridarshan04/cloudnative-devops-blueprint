@@ -32,10 +32,9 @@ flowchart LR
     class Notify,Prom observability
 ```
 
-> Note: `gitops/Jenkinsfile` updates image tags in `kubernetes/*.yml`, while these
-> Applications' `source.path` is `helm-chart` — same GitOps mechanism (CD commits,
-> ArgoCD watches Git), but pointed at a different path in this repo today. Point both at the
-> same path if you want the CD job's commits to be exactly what these Applications sync.
+> Each path below has its own way to get new images. Path A (Helm): `gitops/Jenkinsfile` commits
+> the new tag to `helm-chart/values/values-dev.yaml`, so `mern-chart-dev` picks it up. Path B
+> (Kustomize): [Kargo](./Kargo.md) changes the tag in each overlay through a pull request.
 
 ## 🔀 Two Deployment Paths in This Repo
 
