@@ -4,29 +4,10 @@
 
 This guide provides step-by-step instructions to **install and configure Istio service mesh** and **deploy the MERN application** with advanced traffic management, security, and observability features.
 
-```mermaid
-flowchart LR
-    Client[Client] --> IGW[istio-ingress gateway]
-    IGW -->|VirtualService| FE[frontend<br/>+ Envoy sidecar]
-    FE -->|mTLS · frontend SA → backend<br/>on /books*| BE[backend<br/>+ Envoy sidecar]
-    BE -->|mTLS · backend SA → mongodb| DB[(mongodb)]
-
-    Istiod[istiod<br/>control plane] -.->|pushes routing,<br/>TLS certs, policy| FE
-    Istiod -.->|pushes routing,<br/>TLS certs, policy| BE
-
-    FE -.->|telemetry| Obs[Kiali / Grafana / Jaeger]
-    BE -.->|telemetry| Obs
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-    classDef external fill:#8b949e,color:#000,stroke:#8b949e,stroke-dasharray: 3 3
-    classDef observability fill:#d29922,color:#000,stroke:#d29922
-
-    class Client external
-    class IGW,Istiod controller
-    class FE,BE,DB workload
-    class Obs observability
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/service-mesh-dark.svg">
+  <img src="./assets/diagrams/service-mesh-light.svg" alt="Each pod runs an Envoy proxy next to the app. The Istio gateway sends page requests to the frontend and /books requests to the backend. The backend calls mongodb. All these calls go from proxy to proxy with mutual TLS, so both sides prove who they are. istiod gives every proxy its certificate and its rules. A call without a certificate is refused." width="100%">
+</picture>
 
 
 ## **1. Install Istio Service Mesh**

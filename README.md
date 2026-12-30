@@ -168,52 +168,10 @@ Jenkins (Docker Hub, the primary GitOps path) and [GitHub Actions](./docs/GitHub
 [concepts/SupplyChainSecurity.md](./docs/concepts/SupplyChainSecurity.md) for why that second
 path exists:
 
-```mermaid
-flowchart TD
-    Dev[Developer commit] --> CI[Jenkins CI<br/>SonarQube + Trivy scan<br/>build & push image]
-    CI -->|triggers| CD[Jenkins CD<br/>gitops/Jenkinsfile<br/>updates image tag]
-    CD -->|git commit + push| Git[(Git repo<br/>manifests / Helm values)]
-    Git -.->|watched by| ArgoApp[ArgoCD Application]
-
-    CI -.->|image published| Kargo[Kargo Warehouse<br/>watches image tags]
-    Kargo -->|promotes dev→staging→prod<br/>opens PR, human merges| Git
-
-    Dev -.->|parallel pipeline| GHA[GitHub Actions CI<br/>Trivy + Syft SBOM<br/>cosign sign, keyless]
-    GHA --> GHCR[(GHCR: signed images<br/>+ SBOM attestation)]
-
-    subgraph "AWS EKS cluster (provisioned by Terraform)"
-        ArgoApp -->|sync| Kyverno[Kyverno<br/>admission policies +<br/>signature verification]
-        GHCR -.->|verifyImages| Kyverno
-        Kyverno -->|allowed| Rollout[Argo Rollouts<br/>canary / blue-green]
-
-        subgraph "mern-devops namespace (Istio mesh)"
-            Rollout --> FE[frontend<br/>+ Envoy sidecar]
-            FE -->|mTLS| BE[backend<br/>+ Envoy sidecar]
-            BE -->|mTLS| DB[(mongodb)]
-        end
-
-        Vault[(HashiCorp Vault)] --> ESO[External Secrets<br/>Operator] --> Secret[Kubernetes Secret]
-        Secret --> BE
-        Secret --> DB
-    end
-
-    FE -.->|metrics| Prom[Prometheus / Grafana]
-    BE -.->|metrics| Prom
-    FE -.->|logs| Fluent[Fluent Bit] --> Loki[Loki]
-    BE -.->|logs| Fluent
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-    classDef external fill:#8b949e,color:#000,stroke:#8b949e,stroke-dasharray: 3 3
-    classDef observability fill:#d29922,color:#000,stroke:#d29922
-
-    class Dev external
-    class CI,CD,ArgoApp,Kyverno,Rollout,ESO,Kargo,GHA controller
-    class Git,Vault,GHCR store
-    class FE,BE,DB,Secret workload
-    class Prom,Fluent,Loki observability
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/diagrams/deployment-flow-dark.svg">
+  <img src="./docs/assets/diagrams/deployment-flow-light.svg" alt="Two ways to build. Jenkins scans the code, pushes images to Docker Hub and commits the new tag to Git. GitHub Actions scans, signs and pushes images to GHCR. Kargo watches GHCR for new versions and opens a pull request that a person merges. Argo CD watches Git and syncs the cluster, Kyverno checks each request, and Argo Rollouts replaces the pods step by step. Istio encrypts calls from the backend to mongodb. External Secrets copies the database password from Vault. Metrics go to Prometheus and logs to Loki, and Grafana shows both." width="100%">
+</picture>
 
 ## 🛠️ Technology Stack
 

@@ -37,25 +37,7 @@ None of this is free: every request now hops through two extra proxies (client s
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Istiod[istiod<br/>control plane]
-
-    subgraph "Pod: frontend"
-        FEApp[frontend app] <-->|localhost, plaintext| FESidecar[Envoy sidecar]
-    end
-
-    subgraph "Pod: backend"
-        BESidecar[Envoy sidecar] <-->|localhost, plaintext| BEApp[backend app]
-    end
-
-    Istiod -.->|pushes routing rules,<br/>TLS certs, policy| FESidecar
-    Istiod -.->|pushes routing rules,<br/>TLS certs, policy| BESidecar
-    FESidecar -->|mTLS, authorized by<br/>AuthorizationPolicy| BESidecar
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-
-    class Istiod controller
-    class FEApp,BEApp,FESidecar,BESidecar workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/service-mesh-dark.svg">
+  <img src="../assets/diagrams/service-mesh-light.svg" alt="Each pod runs an Envoy proxy next to the app. The Istio gateway sends page requests to the frontend and /books requests to the backend. The backend calls mongodb. All these calls go from proxy to proxy with mutual TLS, so both sides prove who they are. istiod gives every proxy its certificate and its rules. A call without a certificate is refused." width="100%">
+</picture>

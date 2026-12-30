@@ -204,13 +204,10 @@ This creates the SNS topics and IRSA role, installs the chart as release `monito
 
 `Watchdog` is an alert that fires permanently by design, so it only has value if something notices when it *stops*. Here that something lives in AWS, outside the cluster:
 
-```mermaid
-flowchart LR
-    Prom[Prometheus<br/>Watchdog always firing] --> AM[Alertmanager<br/>repeat every 5m]
-    AM -->|sns:Publish via IRSA| HB[SNS heartbeat topic]
-    HB -->|NumberOfMessagesPublished| CW[CloudWatch alarm<br/>missing data = breaching]
-    CW -->|no heartbeat for 15m| Ops[SNS ops topic] --> Mail[Email]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/dead-mans-switch-dark.svg">
+  <img src="./assets/diagrams/dead-mans-switch-light.svg" alt="Prometheus has an alert called Watchdog that always fires. Alertmanager sends it to an SNS topic every 5 minutes. CloudWatch, outside the cluster, counts those messages. If a full 15 minutes pass with none, CloudWatch raises an alarm and a separate SNS topic emails you." width="100%">
+</picture>
 
 The alarm fires when a full 15-minute window passes with no publish, so a single late heartbeat does not page. Prometheus down, Alertmanager down, a broken IRSA role or an SNS outage all stop the stream and fire it. The ops topic is separate from the alerts topic so a misrouted Alertmanager cannot also silence the alarm that reports it.
 

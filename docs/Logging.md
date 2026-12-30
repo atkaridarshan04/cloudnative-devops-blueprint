@@ -16,34 +16,10 @@ image: your-dockerhub-username/bookstore-backend:3.0.1
 
 ## 🎯 Architecture
 
-```mermaid
-flowchart TD
-    App[App containers<br/>JSON stdout] --> Node["/var/log/containers/<br/>on each node"]
-    Node --> FB[Fluent Bit DaemonSet<br/>one pod per node]
-
-    FB --> Tail[tail:<br/>reads log files]
-    Tail --> K8sMeta[kubernetes filter:<br/>adds pod/namespace/label metadata]
-    K8sMeta --> Parser[parser filter:<br/>parses JSON fields]
-    Parser --> Lua["lua filter:<br/>Pino level → string"]
-    Lua --> Output[output:<br/>pushes to Loki HTTP API]
-
-    Output --> Loki[Loki<br/>indexes only labels]
-    Loki --> Storage[(MinIO / S3<br/>compressed log chunks)]
-    Loki --> Grafana[Grafana]
-
-    Grafana --> LogQL[Explore:<br/>ad-hoc LogQL queries]
-    Grafana --> Dash[Pre-built dashboards]
-
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef observability fill:#d29922,color:#000,stroke:#d29922
-
-    class App,Node workload
-    class FB,Tail,K8sMeta,Parser,Lua,Output controller
-    class Loki,Storage store
-    class Grafana,LogQL,Dash observability
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/log-journey-dark.svg">
+  <img src="./assets/diagrams/log-journey-light.svg" alt="The app writes JSON. The node saves it in a file under /var/log/containers. Fluent Bit, one per node, reads the file, adds the pod and namespace, reads the JSON fields and turns the level number into a word, then sends it to Loki. Loki indexes only the labels and keeps the text in MinIO. Grafana asks Loki." width="100%">
+</picture>
 
 ## 🎯 Components
 

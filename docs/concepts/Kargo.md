@@ -31,27 +31,10 @@ steps, etc.); this repo just chooses to pair the two.
 - **`PromotionTask`** — a reusable, named bundle of promotion steps, so multiple Stages don't
   each repeat the same sequence.
 
-```mermaid
-flowchart LR
-    GHCR[(Image repo<br/>new tag published)] -->|watched by| WH[Warehouse]
-    WH -->|produces| Freight[Freight]
-
-    Freight -->|direct| Dev[Stage: dev]
-    Dev -->|verified| Staging[Stage: staging]
-    Staging -->|verified| Prod[Stage: prod]
-
-    Dev -.->|promotion steps| ArgoDev[ArgoCD Application]
-    Staging -.->|promotion steps| ArgoStaging[ArgoCD Application]
-    Prod -.->|promotion steps| ArgoProd[ArgoCD Application]
-
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-
-    class GHCR,Freight store
-    class WH,Dev,Staging,Prod controller
-    class ArgoDev,ArgoStaging,ArgoProd workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/kargo-promotion-dark.svg">
+  <img src="../assets/diagrams/kargo-promotion-light.svg" alt="Kargo watches GHCR for new version tags and bundles the frontend and backend images as one unit called Freight. Dev and staging start by themselves. Prod waits for a person to start it. In every stage Kargo opens a pull request, a person merges it, and Argo CD updates that namespace. The next stage can only take a version that is healthy in the stage before." width="100%">
+</picture>
 
 ## Why a Stage's `requestedFreight` is the actual promotion chain
 

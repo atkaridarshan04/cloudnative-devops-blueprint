@@ -17,20 +17,10 @@ Instead:
 * Git contains only *references*
 * Kubernetes gets native `Secret` objects at runtime
 
-```mermaid
-flowchart LR
-    Vault[(HashiCorp Vault<br/>secret/dev/mern-backend/mongodb)] -->|kubernetes auth:<br/>eso-vault-auth SA| ESO[External Secrets<br/>Operator]
-    ESO -->|ExternalSecret| Secret[Kubernetes Secret<br/>mongodb-credentials-external]
-    Secret -->|secretKeyRef| Pod[MongoDB Pod]
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-
-    class Vault store
-    class ESO controller
-    class Secret,Pod workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/secrets-flow-dark.svg">
+  <img src="./assets/diagrams/secrets-flow-light.svg" alt="Git holds an ExternalSecret that only says where the password is. The External Secrets Operator reads it, asks Vault for the password every hour, and writes a normal Kubernetes Secret. The mongodb pod reads that Secret when it starts." width="100%">
+</picture>
 
 
 ## 🧠 Why This Matters

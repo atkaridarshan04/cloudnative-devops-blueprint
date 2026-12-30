@@ -49,33 +49,10 @@ At deploy time, Kyverno's admission webhook intercepts the Pod creation request,
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Build[buildx bake<br/>existing docker-bake.hcl] --> Push[Push image to GHCR]
-    Push --> Syft[Syft: generate SBOM]
-    Push --> Sign[cosign sign digest<br/>keyless via GH OIDC]
-    Sign --> Fulcio[Fulcio: issue ephemeral cert]
-    Fulcio --> Rekor[Rekor: log signature entry]
-    Syft --> Attest[cosign attest: attach SBOM<br/>signed the same way]
-    Rekor --> Registry[(GHCR: image + signature<br/>+ SBOM attestation)]
-    Attest --> Registry
-
-    Deploy[Deploy to mern-devops namespace] --> API[Kubernetes API server]
-    API -->|admission review| Kyverno[Kyverno verifyImages]
-    Kyverno -->|pull signature + check Rekor + identity match| Registry
-    Kyverno -->|no valid matching signature| Deny[Pod rejected]
-    Kyverno -->|valid signature from this workflow| Etcd[(etcd: Pod admitted)]
-
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef external fill:#8b949e,color:#000,stroke:#8b949e,stroke-dasharray: 3 3
-    classDef alert fill:#cf222e,color:#fff,stroke:#cf222e
-
-    class Build,Push,Deploy external
-    class Syft,Sign,Fulcio,Rekor,Attest,Kyverno controller
-    class Registry,Etcd store
-    class Deny alert
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/image-signing-dark.svg">
+  <img src="../assets/diagrams/image-signing-light.svg" alt="GitHub Actions builds the image, pushes it to GHCR, scans it, lists its packages and signs it. No signing key is stored: GitHub proves which workflow is running and Sigstore gives a certificate that lasts minutes. When a pod is created in the mern-devops namespace, Kyverno looks for a signature made by ci.yml on main. With it the pod starts. Without it the pod is rejected." width="100%">
+</picture>
 
 ## Where this fits versus the rest of the stack
 

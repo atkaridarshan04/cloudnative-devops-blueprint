@@ -9,35 +9,10 @@ Depends on [`docs/ArgoCD.md`](./ArgoCD.md) §5 and [`docs/Kustomize.md`](./Kusto
 three per-environment ArgoCD `Application`s need to already be `Synced`/`Healthy` on their
 own, standalone, before anything here will make sense.
 
-```mermaid
-flowchart TD
-    GHCR[(Image repo<br/>new tag published)] -.->|watched by| WH[Kargo Warehouse]
-    WH -->|produces| Freight[Freight]
-
-    Freight -->|direct| Dev[Stage: dev]
-    Dev -->|verified healthy| Staging[Stage: staging]
-    Staging -->|verified healthy| Prod[Stage: prod]
-
-    Dev -->|opens PR, human merges| Git[(GitHub repo<br/>main branch)]
-    Staging -->|opens PR, human merges| Git
-    Prod -->|opens PR, human merges| Git
-
-    Git -.->|watched by| AppDev[ArgoCD Application<br/>book-store-dev]
-    Git -.->|watched by| AppStaging[ArgoCD Application<br/>book-store-staging]
-    Git -.->|watched by| AppProd[ArgoCD Application<br/>book-store-prod]
-
-    AppDev -->|sync<br/>kustomize/overlays/dev| NsDev[namespace: dev]
-    AppStaging -->|sync<br/>kustomize/overlays/staging| NsStaging[namespace: staging]
-    AppProd -->|sync<br/>kustomize/overlays/prod| NsProd[namespace: prod]
-
-    classDef store fill:#2ea043,color:#fff,stroke:#2ea043
-    classDef controller fill:#1f6feb,color:#fff,stroke:#1f6feb
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-
-    class GHCR,Freight,Git store
-    class WH,Dev,Staging,Prod,AppDev,AppStaging,AppProd controller
-    class NsDev,NsStaging,NsProd workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/kargo-promotion-dark.svg">
+  <img src="./assets/diagrams/kargo-promotion-light.svg" alt="Kargo watches GHCR for new version tags and bundles the frontend and backend images as one unit called Freight. Dev and staging start by themselves. Prod waits for a person to start it. In every stage Kargo opens a pull request, a person merges it, and Argo CD updates that namespace. The next stage can only take a version that is healthy in the stage before." width="100%">
+</picture>
 
 ## Cluster Configuration
 

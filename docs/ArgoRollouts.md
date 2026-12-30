@@ -183,16 +183,10 @@ strategy:
 4. **Step 3**: 100% → Canary *(10s pause)*
 5. **Completion**: Canary becomes the new stable version
 
-```mermaid
-flowchart LR
-    S0["100% Stable"] --> S1["20% Canary / 80% Stable<br/>(manual pause)"]
-    S1 --> S2["60% Canary / 40% Stable<br/>(10s pause)"]
-    S2 --> S3["100% Canary<br/>(10s pause)"]
-    S3 --> S4["Canary → new Stable"]
-
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-    class S0,S1,S2,S3,S4 workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/canary-release-dark.svg">
+  <img src="./assets/diagrams/canary-release-light.svg" alt="Five people stand for all traffic. At the start all five use version 1. In step 1 one of five, 20 percent, gets version 2, and the rollout waits until you promote it. In step 2 three of five, 60 percent, get version 2 for 10 seconds. In step 3 all five get version 2 for 10 seconds, then version 2 becomes the stable version. Aborting at any step sends everyone back to version 1." width="100%">
+</picture>
 
 ## 5. Canary Commands
 
@@ -288,24 +282,10 @@ strategy:
 
 ### Traffic Flow
 
-```mermaid
-flowchart TD
-    subgraph "During rollout (paused)"
-        Ing1[Ingress] --> Active1[frontend-service-active] --> Blue1[Blue pods v1<br/>production traffic]
-        Prev1[frontend-service-preview] --> Green1[Green pods v2<br/>port-forward only]
-    end
-
-    subgraph "After promotion"
-        Ing2[Ingress] --> Active2[frontend-service-active] --> Green2[Green pods v2<br/>now production traffic]
-        Prev2[frontend-service-preview] --> Green2
-    end
-
-    classDef workload fill:#57606a,color:#fff,stroke:#57606a
-    classDef packaging fill:#8957e5,color:#fff,stroke:#8957e5
-
-    class Ing1,Ing2,Active1,Active2,Prev1,Prev2 packaging
-    class Blue1,Green1,Green2 workload
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/diagrams/blue-green-release-dark.svg">
+  <img src="./assets/diagrams/blue-green-release-light.svg" alt="Before you promote, all users get version 1, called blue, while version 2, called green, runs next to it and only you can reach it with port-forward. When you promote, all users switch to green at once. Blue stays for 30 seconds and is then removed." width="100%">
+</picture>
 
 Blue pods are kept for `scaleDownDelaySeconds` after promotion, then deleted.
 
