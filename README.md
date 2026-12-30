@@ -46,23 +46,6 @@ This repository is organized as a set of branches. `main` (this one) is the broa
 most comprehensive blueprint — the branches below are standalone, focused deep-dives
 into a specific slice of the stack, each with its own complete setup and docs:
 
-```mermaid
-flowchart LR
-    Begin["🌱 begineer<br/>core flow only"] -->|adds mesh, policy,<br/>secrets, log aggregation| Main["🚀 main<br/>broadest blueprint · this branch"]
-    Main -->|focus: custom domain,<br/>TLS, GitHub SSO| TLS["🔐 domain-and-tls<br/>focused deep-dive"]
-    Main -->|focus: real cloud,<br/>Terraform-provisioned EKS| Prod["☁️ prod<br/>production deployment"]
-
-    classDef begin fill:#23ce26,color:#000,stroke:#23ce26
-    classDef main fill:#57606a,color:#fff,stroke:#57606a
-    classDef tls fill:#0ea5e9,color:#fff,stroke:#0ea5e9
-    classDef prod fill:#7B42BC,color:#fff,stroke:#7B42BC
-
-    class Begin begin
-    class Main main
-    class TLS tls
-    class Prod prod
-```
-
 <table border="1" cellpadding="15" cellspacing="0" style="border-collapse: collapse; width: 100%; border: 2px solid #23ce26ff;">
 <tr>
 <td width="33%" align="center" style="border: 2px solid #23ce26ff; padding: 20px; vertical-align: top;">
